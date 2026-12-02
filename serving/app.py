@@ -21,7 +21,7 @@ from contextlib import asynccontextmanager
 import numpy as np
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from serving.model_service import ModelService
 from serving.schemas import (BatchRequest, BatchResponse, HealthResponse,
@@ -43,7 +43,13 @@ async def lifespan(app: FastAPI):
     yield
 
 
+
 app = FastAPI(title="Real-time Card Fraud Scoring API", version="1.0.0", lifespan=lifespan)
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse(url="/docs")
 
 
 @app.middleware("http")

@@ -1,7 +1,7 @@
 {
-  "model_version": "fraud-lgbm-20261124-83ea9941",
-  "trained_at_utc": "2026-11-24T23:14:50.828015+00:00",
-  "model_sha256": "83ea994185f4dd18e04f48c5e583735334d1e02c71d4628c2839ac693bedc8c9",
+  "model_version": "fraud-lgbm-20261201-05fd1fde",
+  "trained_at_utc": "2026-12-01T13:39:45.172171+00:00",
+  "model_sha256": "05fd1fde936a762530793b35307c756ffebc0559e727199ca3f8d696f768b069",
   "raw_input_columns": [
     "Time",
     "V1",
@@ -67,8 +67,8 @@
     "hour_sin",
     "hour_cos"
   ],
-  "decision_threshold": 0.003581721942548003,
-  "block_threshold": 0.9145022771284541,
+  "decision_threshold": 0.0028525391799542254,
+  "block_threshold": 0.9214606871695238,
   "threshold_policy": "argmin validation cost; FN = amount + 15.0 EUR, FP = 5.0 EUR",
   "train_fraud_rate": 0.0018424549957714149,
   "lightgbm_params": {
@@ -77,7 +77,7 @@
     "min_child_samples": 50,
     "learning_rate": 0.05
   },
-  "best_iteration": 1179,
+  "best_iteration": 1308,
   "fallback_rule": {
     "feature": "V14",
     "threshold": -5.163663768982826,
@@ -235,25 +235,25 @@
       3849.2547600000025
     ]
   },
-  "test_metrics": {
-    "pr_auc": 0.7381321935580734,
-    "roc_auc": 0.9634024112370569,
-    "precision": 0.46511627906976744,
-    "recall": 0.7692307692307693,
-    "f1": 0.5797101449275363
-  },
-  "env": {
-    "python": "3.13.18",
-    "sklearn": "1.9.1",
-    "lightgbm": "4.7.0",
-    "numpy": "2.5.3",
-    "pandas": "3.0.5"
-  },
   "critical_features": [
     "V14",
     "V17",
     "V10",
     "V12",
     "V4"
-  ]
+  ],
+  "test_metrics": {
+    "pr_auc": 0.7379718101304956,
+    "roc_auc": 0.9651027696057224,
+    "precision": 0.449438202247191,
+    "recall": 0.7692307692307693,
+    "f1": 0.5673758865248227
+  },
+  "env": {
+    "python": "3.14.3",
+    "sklearn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5"
+  }
 }

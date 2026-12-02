@@ -55,7 +55,7 @@
     "case": "Extreme V14 = -1e6 (clipped)",
     "status": 200,
     "scorer": "model",
-    "prob": 0.00036,
+    "prob": 0.00021,
     "warnings": [
       "out_of_training_range:V14"
     ]
