@@ -729,15 +729,7 @@ Framework documentation:
 ---
 
 ## 18. Author
-
 **Naeema Ziyad**
-
-BITS Pilani — Work Integrated Learning Programmes (WILP)
-
 Machine Learning Model Engineering
-
 Assignment Submission: 3 December 2026
-
-GitHub Repository:
-
-https://github.com/naeema-19/mini-production-ml-system
+GitHub Repository: https://github.com/naeema-19/mini-production-ml-system
