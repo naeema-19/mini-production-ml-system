@@ -1,0 +1,129 @@
+{
+  "title": "Appendix A. API Deployment & Functional Verification",
+  "_comment": "Edit text/captions here; images live next to this file. Blocks render in order.",
+  "blocks": [
+    {
+      "heading": "A.1 Service health and operational readiness"
+    },
+    {
+      "text": "Local verification was performed on 2 December 2026 using the FastAPI Swagger interface at 127.0.0.1:8001. The health endpoint returned HTTP 200, confirming that the model was loaded, the fallback was available and the optimized fast path was enabled."
+    },
+    {
+      "figure": {
+        "image": "A01.png",
+        "caption": "Figure A.1. Execution of the GET /health endpoint through Swagger UI.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "figure": {
+        "image": "A02.png",
+        "caption": "Figure A.2. Actual health response: status ok, model loaded and fast path enabled; server processing time 1.410 ms.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "heading": "A.2 Health contract and prediction request"
+    },
+    {
+      "text": "The documented health response schema describes the service status fields. A demonstration transaction (tx_demo_1) with Amount = 239.93 was then submitted to the prediction endpoint."
+    },
+    {
+      "figure": {
+        "image": "A03.png",
+        "caption": "Figure A.3. Documented health response example (not a live response).",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "figure": {
+        "image": "A04.png",
+        "caption": "Figure A.4. Generated POST /predict cURL request showing the demonstration transaction inputs.",
+        "width_frac": 0.979
+      }
+    },
+    {
+      "heading": "A.3 Real-time scoring result"
+    },
+    {
+      "text": "The service returned HTTP 200 with fraud score 0.999988666505624, is_fraud = true, decision = BLOCK, scorer = model and no warnings. The server reported 140.923 ms processing time for this individual request."
+    },
+    {
+      "figure": {
+        "image": "A05.png",
+        "caption": "Figure A.5. Actual prediction response, including the model version, threshold and request ID.",
+        "width_frac": 0.979
+      }
+    },
+    {
+      "figure": {
+        "image": "A06.png",
+        "caption": "Figure A.6. Documented successful prediction response example (not a live response).",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "text": "Run-specific note: the live response reports a threshold of 0.0028525391799542254, whereas Section 2.4 reports 0.0036. The single live processing time is also higher than the original benchmark figures. These observations are not directly comparable to the earlier benchmark; the original results are retained and the differences require reconciliation. The score is not a calibrated probability (Section 5)."
+    },
+    {
+      "heading": "A.4 Input validation and structured errors"
+    },
+    {
+      "text": "To test input validation, the transaction amount was changed to -50. The service rejected the request with HTTP 422 and a structured invalid_payload error identifying the Amount field."
+    },
+    {
+      "figure": {
+        "image": "A07.png",
+        "caption": "Figure A.7. Invalid request body with a negative transaction amount.",
+        "width_frac": 0.979
+      }
+    },
+    {
+      "figure": {
+        "image": "A08.png",
+        "caption": "Figure A.8. Actual HTTP 422 response, including the field-level validation message and request ID.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "heading": "A.5 Additional request and schema evidence"
+    },
+    {
+      "text": "The following captures supplement the live results with the request editor and documented validation response contract."
+    },
+    {
+      "figure": {
+        "image": "A09.png",
+        "caption": "Figure A.9. Prediction request editor showing the remaining PCA features.",
+        "width_frac": 0.977
+      }
+    },
+    {
+      "figure": {
+        "image": "A10.png",
+        "caption": "Figure A.10. Swagger documentation for the HTTP 422 response example.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "heading": "A.6 Negative-input request trace"
+    },
+    {
+      "text": "The generated cURL command confirms the negative amount was included in the submitted request. The actual rejection is shown in Figure A.8."
+    },
+    {
+      "figure": {
+        "image": "A11.png",
+        "caption": "Figure A.11. Generated cURL command for the negative-amount test (partial view).",
+        "width_frac": 0.976
+      }
+    },
+    {
+      "figure": {
+        "image": "A12.png",
+        "caption": "Figure A.12. Additional cURL capture with the prediction endpoint URL.",
+        "width_frac": 0.979
+      }
+    }
+  ]
+}

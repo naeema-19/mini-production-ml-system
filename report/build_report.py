@@ -20,78 +20,118 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (CondPageBreak, Image, KeepTogether, PageBreak, Paragraph,
+from reportlab.platypus import (CondPageBreak, HRFlowable, Image, KeepTogether, PageBreak, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
 from src.config import FIG_DIR, FN_FIXED_COST, FP_COST, REPORTS_DIR, ROOT
 
 # ------------------------------------------------------------------ fonts & styles
+# Body font: Calibri (Windows) -> Carlito (metric-compatible, Linux) -> DejaVu Sans (always present via
+# matplotlib). Symbols Calibri lacks (e.g. ∈, ℝ) are rendered with DejaVu Sans, as Word does with Cambria Math.
 _fd = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
-pdfmetrics.registerFont(TTFont("DV", str(_fd / "DejaVuSans.ttf")))
-pdfmetrics.registerFont(TTFont("DV-B", str(_fd / "DejaVuSans-Bold.ttf")))
-pdfmetrics.registerFont(TTFont("DV-I", str(_fd / "DejaVuSans-Oblique.ttf")))
-pdfmetrics.registerFont(TTFont("DV-M", str(_fd / "DejaVuSansMono.ttf")))
-pdfmetrics.registerFontFamily("DV", normal="DV", bold="DV-B", italic="DV-I", boldItalic="DV-B")
+_WIN = Path("C:/Windows/Fonts")
+_CARLITO = Path("/usr/share/fonts/truetype/crosextra")
+_FONT_CANDIDATES = {
+    "BF": [_WIN / "calibri.ttf", _CARLITO / "Carlito-Regular.ttf", _fd / "DejaVuSans.ttf"],
+    "BF-B": [_WIN / "calibrib.ttf", _CARLITO / "Carlito-Bold.ttf", _fd / "DejaVuSans-Bold.ttf"],
+    "BF-I": [_WIN / "calibrii.ttf", _CARLITO / "Carlito-Italic.ttf", _fd / "DejaVuSans-Oblique.ttf"],
+    "BF-L": [_WIN / "calibril.ttf", _CARLITO / "Carlito-Regular.ttf", _fd / "DejaVuSans.ttf"],
+    "DV-M": [_WIN / "consola.ttf", _fd / "DejaVuSansMono.ttf"],
+    "MATH": [_fd / "DejaVuSans.ttf"],
+}
+for _name, _paths in _FONT_CANDIDATES.items():
+    pdfmetrics.registerFont(TTFont(_name, str(next(p_ for p_ in _paths if p_.exists()))))
+pdfmetrics.registerFontFamily("BF", normal="BF", bold="BF-B", italic="BF-I", boldItalic="BF-B")
+_MATH_CHARS = "∈ℝ"
 
-INK, INK2, BLUE, RULE, TINT = (colors.HexColor(h) for h in ("#0b0b0b", "#52514e", "#2a78d6", "#d9d8d3", "#f1f6fd"))
-BODY = ParagraphStyle("body", fontName="DV", fontSize=9.2, leading=12.6, textColor=INK, spaceAfter=5)
-SMALL = ParagraphStyle("small", parent=BODY, fontSize=7.8, leading=10, textColor=INK2)
-CAP = ParagraphStyle("cap", parent=SMALL, fontName="DV-I", spaceBefore=2, spaceAfter=8, alignment=TA_CENTER)
-H1 = ParagraphStyle("h1", fontName="DV-B", fontSize=13, leading=16, textColor=INK, spaceBefore=10, spaceAfter=5,
+NAVY, TEAL, INK = (colors.HexColor(h) for h in ("#183b50", "#167c80", "#24313a"))
+ROW_A, ROW_B, RULE_BLUE = (colors.HexColor(h) for h in ("#edf4f5", "#f8fafc", "#4f81bd"))
+BODY = ParagraphStyle("body", fontName="BF", fontSize=11, leading=15.4, textColor=INK, spaceAfter=6)
+SMALL = ParagraphStyle("small", parent=BODY, fontSize=10.2, leading=14)
+CAP = ParagraphStyle("cap", parent=BODY, fontName="BF-B", fontSize=8.6, leading=11, spaceBefore=3, spaceAfter=9,
+                     alignment=TA_CENTER)
+TITLE = ParagraphStyle("title", fontName="BF-L", fontSize=23, leading=28.5, textColor=NAVY, spaceAfter=4)
+H1 = ParagraphStyle("h1", fontName="BF-B", fontSize=17, leading=21, textColor=NAVY, spaceBefore=14, spaceAfter=6,
                     keepWithNext=1)
-H2 = ParagraphStyle("h2", fontName="DV-B", fontSize=10.2, leading=13, textColor=BLUE, spaceBefore=7, spaceAfter=3,
+H2 = ParagraphStyle("h2", fontName="BF-B", fontSize=12.8, leading=16, textColor=NAVY, spaceBefore=9, spaceAfter=4,
                     keepWithNext=1)
-CELL = ParagraphStyle("cell", fontName="DV", fontSize=7.6, leading=9.4, textColor=INK)
-CELLB = ParagraphStyle("cellb", parent=CELL, fontName="DV-B")
-MONO = ParagraphStyle("mono", fontName="DV-M", fontSize=7.4, leading=9.6, textColor=INK, backColor=TINT,
-                      borderPadding=5, spaceBefore=3, spaceAfter=8)
-W = A4[0] - 2 * 18 * mm
+CELL = ParagraphStyle("cell", fontName="BF", fontSize=9.6, leading=12, textColor=INK)
+CELLB = ParagraphStyle("cellb", parent=CELL, fontName="BF-B", textColor=colors.white)
+MONO = ParagraphStyle("mono", fontName="DV-M", fontSize=8.6, leading=11.2, textColor=INK, spaceBefore=3, spaceAfter=8)
+MARGIN = 18 * mm
+W = A4[0] - 2 * MARGIN
 
 
-def P(t, s=BODY):
-    return Paragraph(t, s)
-
-
-def bullets(items, style=BODY):
-    return [Paragraph(f"•&nbsp;&nbsp;{i}", ParagraphStyle("b", parent=style, leftIndent=10, firstLineIndent=-8,
-                                                           spaceAfter=2)) for i in items]
-
-
-def table(rows, widths, header=True, highlight_row=None, align_right_from=1):
-    data = [[Paragraph(str(c), CELLB if (header and i == 0) else CELL) for c in r] for i, r in enumerate(rows)]
-    t = Table(data, colWidths=[w * W for w in widths], repeatRows=1 if header else 0)
-    st = [("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK),
-          ("LINEBELOW", (0, -1), (-1, -1), 0.6, RULE), ("TOPPADDING", (0, 0), (-1, -1), 2.4),
-          ("BOTTOMPADDING", (0, 0), (-1, -1), 2.4), ("LEFTPADDING", (0, 0), (-1, -1), 3.5),
-          ("RIGHTPADDING", (0, 0), (-1, -1), 3.5)]
-    for i in range(1, len(rows) - 1):
-        st.append(("LINEBELOW", (0, i), (-1, i), 0.25, RULE))
-    if highlight_row is not None:
-        st.append(("BACKGROUND", (0, highlight_row), (-1, highlight_row), TINT))
-    t.setStyle(TableStyle(st))
-    t.spaceAfter = 7
+def _math(t: str) -> str:
+    for ch in _MATH_CHARS:
+        t = t.replace(ch, f"<font name='MATH'>{ch}</font>")
     return t
 
 
-def fig(name, width_frac, caption):
-    path = FIG_DIR / name
+def P(t, s=BODY):
+    return Paragraph(_math(t), s)
+
+
+def bullets(items, style=BODY):
+    return [Paragraph(_math(f"•&nbsp;&nbsp;{i}"), ParagraphStyle("b", parent=style, leftIndent=12, firstLineIndent=-10,
+                                                                 spaceAfter=3)) for i in items]
+
+
+def table(rows, widths, header=True, highlight_row=None, align_right_from=1):
+    data = [[Paragraph(_math(str(c)), CELLB if (header and i == 0) else CELL) for c in r] for i, r in enumerate(rows)]
+    t = Table(data, colWidths=[w * W for w in widths], repeatRows=1 if header else 0)
+    st = [("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 3.2),
+          ("BOTTOMPADDING", (0, 0), (-1, -1), 3.6), ("LEFTPADDING", (0, 0), (-1, -1), 5),
+          ("RIGHTPADDING", (0, 0), (-1, -1), 5)]
+    if header:
+        st.append(("BACKGROUND", (0, 0), (-1, 0), NAVY))
+    for i in range(1 if header else 0, len(rows)):
+        st.append(("BACKGROUND", (0, i), (-1, i), ROW_A if i % 2 == 1 else ROW_B))
+    t.setStyle(TableStyle(st))
+    t.spaceAfter = 9
+    return t
+
+
+def _img(path, width):
     from PIL import Image as PILImage
     w, h = PILImage.open(path).size
-    width = W * width_frac
-    return KeepTogether([Image(str(path), width=width, height=width * h / w), P(caption, CAP)])
+    return Image(str(path), width=width, height=width * h / w)
+
+
+def fig(name, width_frac, caption, base=None):
+    return KeepTogether([_img((base or FIG_DIR) / name, W * width_frac), P(caption, CAP)])
 
 
 def side_by_side(f1, f2, cap1, cap2):
-    from PIL import Image as PILImage
-    cells = []
-    for f, c in ((f1, cap1), (f2, cap2)):
-        w, h = PILImage.open(FIG_DIR / f).size
-        width = W * 0.485
-        cells.append([Image(str(FIG_DIR / f), width=width, height=width * h / w), P(c, CAP)])
+    cells = [[_img(FIG_DIR / f, W * 0.485), P(c, CAP)] for f, c in ((f1, cap1), (f2, cap2))]
     t = Table([cells], colWidths=[W * 0.5, W * 0.5])
     t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                            ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
     return t
+
+
+APPENDIX_DIR = Path(__file__).resolve().parent / "appendix"
+
+
+def appendix_flowables() -> list:
+    """Appendix A (API verification screenshots), driven by report/appendix/appendix.json.
+    Edit that file to change headings, text or captions; delete it to build the report without the appendix."""
+    spec_path = APPENDIX_DIR / "appendix.json"
+    if not spec_path.exists():
+        return []
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    from xml.sax.saxutils import escape
+    out = [PageBreak(), P(escape(spec["title"]), ParagraphStyle("apx", parent=H1, spaceBefore=0))]
+    for b in spec["blocks"]:
+        if "heading" in b:
+            out.append(P(escape(b["heading"]), H2))
+        elif "text" in b:
+            out.append(P(escape(b["text"])))
+        elif "figure" in b:
+            f = b["figure"]
+            if (APPENDIX_DIR / f["image"]).exists():
+                out.append(fig(f["image"], f.get("width_frac", 0.98), escape(f["caption"]), base=APPENDIX_DIR))
+    return out
 
 
 def eur(x):
@@ -103,9 +143,10 @@ def pct(x, d=1):
 
 
 # ------------------------------------------------------------------ build
-def build(name: str, sid: str, repo: str) -> Path:
+def build(name: str, sid: str, repo: str, submitted: str | None = None) -> Path:
     from xml.sax.saxutils import escape
     repo_txt = escape(repo)
+    submitted = submitted or date.today().strftime("%d %B %Y")
     J = lambda f: json.loads((REPORTS_DIR / f).read_text())  # noqa: E731
     ds, tr, bm, rb, dr = (J("data_summary.json"), J("training_results.json"), J("benchmark_results.json"),
                           J("robustness_results.json"), J("drift_results.json"))
@@ -126,43 +167,41 @@ def build(name: str, sid: str, repo: str) -> Path:
     tiers = []
     for lab, lo, hi in [("BLOCK (auto-decline)", t_blk, 9), ("REVIEW (analyst queue)", t_rev, t_blk), ("APPROVE", -1, t_rev)]:
         k = (s >= lo) & (s < hi)
-        tiers.append([lab, f"p ≥ {lo:.4f}" if lo > 0 else f"p < {t_rev:.4f}", f"{k.sum():,}", f"{int(y[k].sum())}",
-                      pct(y[k].mean()) if k.sum() else "-", eur(a[k & (y == 1)].sum())])
+        tiers.append([lab, (f"p ≥ {t_blk:.4f}" if lab.startswith("BLOCK") else f"{t_rev:.4f} ≤ p < {t_blk:.4f}" if lab.startswith("REVIEW") else f"p < {t_rev:.4f}"), f"{k.sum():,}", f"{int(y[k].sum())}",
+                      pct(y[k].mean(), 3 if lab == "APPROVE" else 1) if k.sum() else "-", eur(a[k & (y == 1)].sum())])
 
     # genuine day-over-day shift (same hours of day)
     m = {0: dr["day_over_day_median_12_18h"]["V3"]["day1"], 1: dr["day_over_day_median_12_18h"]["V3"]["day2"]}
 
     out = ROOT / f"MLME_Assignment_{sid}_{name.replace(' ', '_')}.pdf"
-    doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm,
-                            bottomMargin=16 * mm, title="Mini Production ML System - Card Fraud Detection",
+    doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=MARGIN, rightMargin=MARGIN, topMargin=25 * mm,
+                            bottomMargin=20 * mm, title="Mini Production ML System - Card Fraud Detection",
                             author=name)
+    name_raw, sid_raw = name, sid
     name, sid = escape(name), escape(sid)
     S = []
 
     # ======================= TITLE PAGE ==========================================================
-    S += [P("BITS Pilani WILP · ML Model Engineering · Graded Assignment 1",
-            ParagraphStyle("k", parent=SMALL, textColor=BLUE, fontName="DV-B")), Spacer(1, 4),
-          P("Design &amp; Build a Mini Production ML System:<br/>Real-Time Credit-Card Fraud Detection (Option B)",
-            ParagraphStyle("t", fontName="DV-B", fontSize=17, leading=21, textColor=INK, spaceAfter=8))]
-    S.append(table([["Student", "Student ID", "Submitted"], [name, sid, date.today().strftime("%d %B %Y")]],
-                   [0.45, 0.3, 0.25]))
-    S.append(Spacer(1, 6))
-    S.append(P(f'<b>Code repository (public):</b> <link href="{repo_txt}" color="#2a78d6"><u>{repo_txt}</u></link>',
-               ParagraphStyle("repo", parent=BODY, fontSize=10, backColor=TINT, borderPadding=6, spaceBefore=4,
-                              spaceAfter=10)))
+    S.append(P("Design &amp; Build a Mini Production ML System:<br/>Real-Time Credit-Card Fraud Detection (Option B)",
+               TITLE))
+    S.append(HRFlowable(width="100%", thickness=0.9, color=RULE_BLUE, spaceBefore=2, spaceAfter=10))
+    S.append(table([["Student", "Student ID", "Submitted"], [name, sid, submitted]], [0.45, 0.3, 0.25]))
+    S.append(Spacer(1, 4))
+    S.append(P(f'Code repository (public): <link href="{repo_txt}" color="#1f5fae"><u>{repo_txt}</u></link>',
+               ParagraphStyle("repo", parent=BODY, spaceAfter=4)))
     S.append(P("Executive summary", H1))
     S.append(P(
         f"We built a complete online fraud-scoring system on the ULB/Worldline card dataset "
-        f"({ds['n_rows_raw']:,} transactions, {ds['n_frauds_raw']} frauds, 0.173% positive rate). The data is split "
-        f"<b>by time</b> (train on the first 37 h, validate on the next 5 h, test once on the final 6 h) so that every "
-        f"reported number comes from <i>future</i> traffic. All preprocessing is fitted on the training window only. "
+        f"({ds['n_rows_raw']:,} transactions, {ds['n_frauds_raw']} frauds, {100 * ds['n_frauds_raw'] / ds['n_rows_raw']:.3f}% positive rate). The data is split "
+        f"<b>by time</b> (train on the first 37 h, validate on the next 5 h, test once on the final 6 h) so that the held-out "
+        f"test evaluation represents <i>future</i> traffic. All preprocessing is fitted on the training window only. "
         f"A LightGBM classifier with class-weighted loss beats a dummy prior, an interpretable V14 rule and two logistic "
         f"regressions on PR-AUC. Its decision threshold is chosen to minimise an explicit euro cost of missed fraud "
         f"and false alarms. The model is served by a FastAPI service with strict Pydantic contracts, a parity-checked "
         f"fast inference path, a rule-based fallback and tiered APPROVE / REVIEW / BLOCK decisions. A batch CLI and a "
         f"PSI/KS drift monitor that accounts for daily seasonality complete the system."))
     S.append(table([
-        ["Dimension", "Result (held-out test window, 42,724 tx, 52 frauds)"],
+        ["Dimension", f"Result (held-out test window, {splits['test']['rows']:,} tx, {splits['test']['frauds']} frauds)"],
         ["Ranking quality", f"PR-AUC <b>{lt['pr_auc']:.3f}</b> (95% CI {bs['pr_auc_95ci'][0]:.2f}-{bs['pr_auc_95ci'][1]:.2f}); "
                             f"best baseline {tr['logreg_balanced']['test']['pr_auc']:.3f}; prior {tr['dummy_prior']['test']['pr_auc']:.4f}"],
         ["Business impact", f"Cost {eur(lt['cost_eur'])} vs {eur(lt['no_model_cost_eur'])} with no model "
@@ -174,9 +213,8 @@ def build(name: str, sid: str, repo: str) -> Path:
         ["Reliability", f"{len(rb)}/{len(rb)} malformed and edge-case payloads handled deterministically (200 + warning or structured 422); model-failure fallback verified"],
     ], [0.22, 0.78]))
     S.append(Spacer(1, 6))
-    S.append(P("<b>Contents.</b> 1 Problem formulation &amp; data · 2 Model development · 3 Production system design · "
-               "4 Evaluation &amp; production considerations · 5 Limitations · 6 Repository &amp; reproduction", SMALL))
-    S.append(PageBreak())
+    S.append(P("Contents. 1 Problem formulation &amp; data · 2 Model development · 3 Production system design · "
+               "4 Evaluation &amp; production considerations · 5 Limitations · 6 Repository &amp; reproduction"))
 
     # ======================= 1. PROBLEM ========================================================
     S.append(P("1. Problem Formulation, Ingestion &amp; Leak-Free Splitting", H1))
@@ -204,8 +242,8 @@ def build(name: str, sid: str, repo: str) -> Path:
     S.append(P("1.3 Partitioning strategy", H2))
     S.append(P(
         "Fraud models are always deployed on <i>future</i> traffic, and fraud patterns change over time. A random or "
-        "stratified split would mix transactions from the same hours (and repeated cards) into both train and test, "
-        "which inflates scores. We therefore use a <b>strict time cutoff</b>. Rows are ordered by Time, cuts fall at "
+        "stratified split could mix temporally related transactions into both train and test, "
+        "potentially producing optimistic estimates. We therefore use a <b>strict time cutoff</b>. Rows are ordered by Time, cuts fall at "
         "the 70% and 85% quantiles, and the boundaries are on timestamps so no second is shared between partitions. "
         "Stratification is not needed to keep positives in each split (each window has ≥ 52 frauds). We report "
         "bootstrap confidence intervals because positives are scarce."))
@@ -214,26 +252,36 @@ def build(name: str, sid: str, repo: str) -> Path:
          f"{s_['time_start_h']:.1f} - {s_['time_end_h']:.1f}", r] for s_, r in zip(
             ds["splits"], ["fit preprocessing + model", "early stopping, tuning, threshold", "reported once"])],
         [0.1, 0.13, 0.1, 0.13, 0.16, 0.38]))
+    retained_rows = sum(x["rows"] for x in ds["splits"])
+    retained_frauds = sum(x["frauds"] for x in ds["splits"])
+    S.append(P(
+        f"<b>Dataset reconciliation.</b> Of the {ds['n_rows_raw']:,} original "
+        f"transactions, {ds['n_rows_raw'] - retained_rows:,} exact duplicates "
+        f"were removed exclusively from TRAIN, including "
+        f"{ds['n_frauds_raw'] - retained_frauds} fraudulent records. "
+        f"The retained dataset contains {retained_rows:,} transactions "
+        f"and {retained_frauds} frauds. Validation and test were preserved "
+        f"without deduplication.", SMALL))
     S.append(Spacer(1, 4))
     S.append(fig("split_timeline.png", 0.92, "Figure 1. Hourly volume and fraud counts with temporal cut points. The "
                  "test window is the last six hours of day 2, which the model never saw in training."))
     S.append(P("1.4 Leakage audit", H2))
     S.append(table([
         ["Check", "Result", "Interpretation"],
-        ["Temporal ordering", "max(t_train) < min(t_val) < min(t_test): <b>pass</b>", "No look-ahead"],
+        ["Temporal ordering", "max(t_train) &lt; min(t_val); max(t_val) &lt; min(t_test): <b>pass</b>", "No look-ahead"],
         ["Transaction-ID overlap", f"{audit['id_overlap']}", "Partitions disjoint"],
-        ["Preprocessing fit scope", "Asserted: imputer/clipper/scaler fitted on 198,648 TRAIN rows", "Val/test/inference only transform; unit-tested"],
+        ["Preprocessing fit scope", f"Imputer/clipper/scaler fitted on {splits['train']['rows']:,} TRAIN rows", "Val/test/inference only transform; unit-tested"],
         ["Exact duplicates in TRAIN", f"{audit['train_exact_duplicates_removed']} removed (train only)", "Val/test left as real traffic"],
         ["Test rows identical to a train feature vector", f"{audit['test_rows_with_identical_train_features']} (0 frauds, median €2)",
-         "Recurring small legitimate payments. Cannot inflate fraud metrics"],
+         "Identical legitimate feature vectors; possible influence on negative-class evaluation"],
         ["Target-proxy screen (single-feature AUC)", f"max {audit['top_single_feature_auc_train'][0][0]} = {audit['top_single_feature_auc_train'][0][1]:.3f}; none > 0.99",
-         "No leaked label proxy"],
+         "No near-perfect single-feature proxy detected"],
         ["Threshold / hyper-parameters", "Selected on VAL only", "TEST evaluated exactly once"],
     ], [0.27, 0.38, 0.35]))
     S.append(P(
         "<i>Residual caveat:</i> the provider computed the PCA projection on the full dataset before release. This "
-        "upstream transformation cannot be undone. It is unsupervised (no label information), so its effect on our "
-        "estimates is small, but in a real deployment the PCA would be refitted on training data.", SMALL))
+        "upstream transformation cannot be undone. It is unsupervised (no label information), but its effect on our "
+        "estimates cannot be quantified. In production, PCA would be fitted on training data only.", SMALL))
 
     # ======================= 2. MODEL ========================================================
     S.append(P("2. Preprocessing, Baselines &amp; Model Engineering", H1))
@@ -265,9 +313,12 @@ def build(name: str, sid: str, repo: str) -> Path:
         f"{tr['rule_V14']['test']['pr_auc']:.2f}), and V14 carries {100 * top_fi[0][1] / fi_tot:.0f}% of the LightGBM gain. "
         f"Class weighting improves logistic regression from {tr['logreg_unweighted']['test']['pr_auc']:.3f} to "
         f"{tr['logreg_balanced']['test']['pr_auc']:.3f} PR-AUC. LightGBM ranks best (PR-AUC {lt['pr_auc']:.3f}) and, more "
-        f"importantly, has the lowest cost: {eur(lt['cost_eur'])} vs {eur(tr['logreg_balanced']['test']['cost_eur'])} "
-        f"for the best baseline. The bootstrap CI for test PR-AUC ({bs['pr_auc_95ci'][0]:.2f}-{bs['pr_auc_95ci'][1]:.2f}) "
-        f"is wide because the test window holds only 52 frauds. The ranking against the rule and dummy is robust; the "
+        f"importantly, has the lowest cost: {eur(lt['cost_eur'])} compared with "
+        f"{eur(min(tr[k]['test']['cost_eur'] for k, _ in names if k != 'lightgbm'))} "
+        f"for the lowest-cost baseline and "
+        f"{eur(tr['logreg_balanced']['test']['cost_eur'])} "
+        f"for the strongest PR-AUC baseline. The bootstrap CI for test PR-AUC ({bs['pr_auc_95ci'][0]:.2f}-{bs['pr_auc_95ci'][1]:.2f}) "
+        f"is wide because the test window holds only 52 frauds. The observed improvement over the rule and dummy is substantial; the "
         f"margin over logistic regression is suggestive but not conclusive."))
     S.append(P("2.3 Class-imbalance handling", H2))
     ab = {a_["scale_pos_weight"]: a_ for a_ in tr["imbalance_ablation"]}
@@ -294,12 +345,14 @@ def build(name: str, sid: str, repo: str) -> Path:
         f"<b>{eur(lt['cost_eur'])}</b> (F1 {lt['f1']:.2f}). The F1-maximising model would look better on a leaderboard "
         f"and lose more money. Neither threshold is discarded. Together they define the <b>three-tier policy</b> served "
         f"in production:"))
-    S.append(table([["Tier", "Rule", "Test tx", "Frauds", "Precision", "Fraud value"]] + tiers,
+    S.append(table([["Tier", "Rule", "Test tx", "Frauds", "Fraud rate", "Fraud value"]] + tiers,
                    [0.26, 0.17, 0.12, 0.1, 0.12, 0.13]))
     S.append(P(
         "The validation cost curve shows a cliff just above t*, so the threshold estimate is fragile. In production it "
-        "would be re-estimated on a larger rolling window of labelled data, and the REVIEW-queue size (≈ "
-        f"{lt['alerts_per_10k']:.0f} alerts per 10k transactions) checked against analyst capacity.", SMALL))
+        "would be re-estimated on a larger rolling window of labelled data, and the analyst workload checked against capacity. "
+        f"The REVIEW-only rate is {10000 * ((s >= t_rev) & (s < t_blk)).mean():.1f} "
+        f"per 10,000 transactions; the combined REVIEW and BLOCK rate is "
+        f"{lt['alerts_per_10k']:.1f} per 10,000 transactions.", SMALL))
 
     # ======================= 3. SYSTEM ========================================================
     S.append(CondPageBreak(120 * mm))
@@ -309,7 +362,7 @@ def build(name: str, sid: str, repo: str) -> Path:
     S.append(P("3.1 Decoupled artifacts", H2))
     S.append(P(
         "Training exports <font name='DV-M'>fraud_pipeline.joblib</font>, a single sklearn Pipeline (fitted "
-        "preprocessing + LightGBM), so training and serving cannot diverge. "
+        "preprocessing + LightGBM), reducing the risk of training-serving skew. "
         "<font name='DV-M'>model_metadata.json</font> holds the version (date + SHA-256 prefix), both thresholds and "
         "the threshold policy, the input schema, training medians, input bounds, the fallback rule, the critical "
         "features and library versions. <font name='DV-M'>reference_profile.json</font> holds the drift baselines. "
@@ -318,7 +371,7 @@ def build(name: str, sid: str, repo: str) -> Path:
     S.append(table([
         ["Endpoint", "Purpose", "Responses"],
         ["GET /health", "Liveness + model status", "200 ok | 200 degraded (fallback active) | 503 unavailable"],
-        ["GET /metadata", "Model version, thresholds, schema, test metrics", "200"],
+        ["GET /metadata", "Model version, decision threshold, schema, test metrics", "200"],
         ["GET /metrics", "Request/record counters, fallback count, rolling p50/p95/p99, status-code histogram", "200"],
         ["POST /predict", "Score one transaction → probability, is_fraud, decision, scorer, model_version, warnings", "200 | 422 invalid_payload | 503 not ready"],
         ["POST /predict/batch", "Score 1-1,000 transactions, order and IDs preserved", "200 | 422"],
@@ -337,7 +390,7 @@ def build(name: str, sid: str, repo: str) -> Path:
         f"statistics (medians, clip bounds, scaler centre/scale) into numpy vectors and applies the same arithmetic. "
         f"At startup the service checks parity against the reference pipeline on 512 synthetic rows that include NaNs "
         f"and ±1e6 outliers (tolerance 1e-10). A unit test repeats the check on all 42,724 test rows. If parity fails, "
-        f"the service silently uses the reference pipeline. In-process p50 fell from "
+        f"the service falls back to the reference pipeline. In-process p50 fell from "
         f"{bm['in_process_single_ms_reference_pipeline']['p50']:.1f} ms to {bm['in_process_single_ms']['p50']:.1f} ms. "
         f"LightGBM uses 1 thread for single requests (avoiding OpenMP start-up) and all cores for batches of 1,000 or more."))
     S.append(P("3.4 Batch path", H2))
@@ -353,7 +406,7 @@ def build(name: str, sid: str, repo: str) -> Path:
     S.append(P(
         f"<font name='DV-M'>serving/benchmark.py</font> starts uvicorn (1 worker) in a subprocess and sends real test "
         f"transactions over HTTP keep-alive after a warm-up. Client and server share the same 2-vCPU machine "
-        f"({bm['env']['machine']}, Python {bm['env']['python']}), so these figures are conservative."))
+        f"({bm['env']['machine']}, Python {bm['env']['python']}), so these results describe this specific benchmark environment."))
     hc = bm["http_concurrent"]
     lat_rows = [["Scenario", "Requests", "p50 (ms)", "p95 (ms)", "p99 (ms)", "Throughput", "Errors"],
                 ["In-process, reference sklearn pipeline", "1,000", *(f"{bm['in_process_single_ms_reference_pipeline'][k]:.2f}" for k in ("p50", "p95", "p99")), "-", "0"],
@@ -368,11 +421,11 @@ def build(name: str, sid: str, repo: str) -> Path:
     lat_rows.append(["Offline batch, 42,724 rows", "3 runs", "-", "-", "-", f"{bt[str(splits['test']['rows'])]['records_per_s']:,.0f} rec/s", "0"])
     S.append(table(lat_rows, [0.33, 0.1, 0.09, 0.09, 0.09, 0.17, 0.08], highlight_row=3))
     S.append(P(
-        f"Single-request latency is well within the 50 ms budget (p99 {bm['http_sequential_ms']['p99']:.1f} ms). Of the "
+        f"Sequential HTTP latency is within the 50 ms budget in the measured benchmark (p99 {bm['http_sequential_ms']['p99']:.1f} ms). Of the "
         f"~{bm['http_sequential_ms']['p50']:.0f} ms over HTTP, about half is FastAPI/Pydantic/JSON overhead. Under "
         f"concurrency the single worker saturates near {hc['8']['throughput_rps']:.0f}-{bm['http_sequential_ms']['rps']:.0f} "
         f"req/s, so latency grows by queueing (Little's law: 32 in flight / ~137 req/s ≈ 230 ms, matching the measured "
-        f"p50). Scoring is CPU-bound and stateless, so capacity scales almost linearly with uvicorn workers and replicas. "
+        f"p50). At concurrency 8 and 32, measured p99 latency is {hc['8']['p99']:.1f} ms and {hc['32']['p99']:.1f} ms, respectively, exceeding the 50 ms target. Scoring is CPU-bound and stateless, making horizontal scaling feasible; scaling efficiency requires load testing. "
         f"Capacity planning should use ≈ {bm['http_sequential_ms']['rps'] * 0.6:.0f} req/s per vCPU at 60% utilisation "
         f"to keep p99 low. Micro-batching callers through /predict/batch raises throughput to "
         f"{hb['records_per_s']:,.0f} records/s."))
@@ -457,12 +510,11 @@ def build(name: str, sid: str, repo: str) -> Path:
 
     # ======================= 6. REPO ========================================================
     S.append(P("6. Code Repository &amp; Reproduction", H1))
-    S.append(P(f'<b>Public repository:</b> <link href="{repo_txt}" color="#2a78d6"><u>{repo_txt}</u></link>',
-               ParagraphStyle("repo2", parent=BODY, backColor=TINT, borderPadding=5, spaceAfter=8)))
+    S.append(P(f'Public repository: <link href="{repo_txt}" color="#1f5fae"><u>{repo_txt}</u></link>'))
     S.append(P(
         "All dependencies are pinned in <font name='DV-M'>requirements.txt</font> (Python 3.11+, tested 3.13). The "
-        "dataset is downloaded and checked by SHA-256. Runs are deterministic: re-training reproduces identical "
-        "metrics. The test suite has 25 tests covering schemas, leakage-safe preprocessing, artifact integrity, "
+        "dataset is downloaded and checked by SHA-256. Fixed seeds and pinned dependencies support reproducibility, although "
+        "minor differences across hardware and software environments may occur. The test suite has 25 tests covering schemas, leakage-safe preprocessing, artifact integrity, "
         "fast-path parity, the API contract, tiered decisions and the fallback."))
     S.append(P(
         "pip install -r requirements.txt<br/>"
@@ -480,14 +532,20 @@ def build(name: str, sid: str, repo: str) -> Path:
         "Imbalanced Datasets</i>, PLoS ONE 2015. Siddiqi, <i>Credit Risk Scorecards</i> (PSI), Wiley 2006. Libraries: "
         "scikit-learn, LightGBM, FastAPI, Pydantic, SciPy, Matplotlib, ReportLab.", SMALL))
 
-    def footer(canvas, doc_):
+    S += appendix_flowables()
+
+    def header_footer(canvas, doc_):
         canvas.saveState()
-        canvas.setFont("DV", 7); canvas.setFillColor(INK2)
-        canvas.drawString(18 * mm, 9 * mm, f"MLME Assignment 1 · {name} ({sid}) · Card fraud detection")
-        canvas.drawRightString(A4[0] - 18 * mm, 9 * mm, f"Page {doc_.page}")
+        top = A4[1] - 14 * mm
+        canvas.setFont("BF-B", 9.5); canvas.setFillColor(TEAL)
+        canvas.drawString(MARGIN, top, f"{name_raw}  |  {sid_raw}")
+        canvas.setStrokeColor(colors.black); canvas.setLineWidth(0.6)
+        canvas.line(MARGIN, top - 7, A4[0] - MARGIN, top - 7)
+        canvas.setFont("BF", 9.5); canvas.setFillColor(INK)
+        canvas.drawRightString(A4[0] - MARGIN, 10 * mm, f"ML Model Engineering  |  {doc_.page}")
         canvas.restoreState()
 
-    doc.build(S, onFirstPage=footer, onLaterPages=footer)
+    doc.build(S, onFirstPage=header_footer, onLaterPages=header_footer)
     return out
 
 
@@ -496,8 +554,9 @@ def main():
     ap.add_argument("--name", default="Your Full Name")
     ap.add_argument("--student-id", default="STUDENTID")
     ap.add_argument("--repo-url", default="https://github.com/<your-username>/mini-production-ml-system")
+    ap.add_argument("--submitted", default=None, help='date on the title page, e.g. "25 November 2026" (default: today)')
     a = ap.parse_args()
-    print(build(a.name or "Your Full Name", a.student_id or "STUDENTID", a.repo_url))
+    print(build(a.name or "Your Full Name", a.student_id or "STUDENTID", a.repo_url, a.submitted))
 
 
 if __name__ == "__main__":

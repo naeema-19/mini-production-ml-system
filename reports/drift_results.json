@@ -25,10 +25,10 @@
       "page_oncall": false
     },
     "score_psi": {
-      "psi": 0.0024,
+      "psi": 0.0027,
       "psi_status": "OK"
     },
-    "alert_rate_pct": 0.2083382101640956,
+    "alert_rate_pct": 0.20131557386642945,
     "top_features": {
       "V1": {
         "psi": 1.4407,
@@ -128,10 +128,10 @@
       "page_oncall": false
     },
     "score_psi": {
-      "psi": 0.0069,
+      "psi": 0.0063,
       "psi_status": "OK"
     },
-    "alert_rate_pct": 0.20831382829323095,
+    "alert_rate_pct": 0.20129201385638051,
     "top_features": {
       "V1": {
         "psi": 1.6243,
@@ -234,10 +234,10 @@
       "page_oncall": false
     },
     "score_psi": {
-      "psi": 0.2425,
+      "psi": 0.222,
       "psi_status": "WARN"
     },
-    "alert_rate_pct": 0.606216646381425,
+    "alert_rate_pct": 0.587491807883157,
     "top_features": {
       "V14": {
         "psi": 3.6908,
@@ -344,10 +344,10 @@
       "page_oncall": true
     },
     "score_psi": {
-      "psi": 0.0406,
+      "psi": 0.033,
       "psi_status": "OK"
     },
-    "alert_rate_pct": 0.1615017320475611,
+    "alert_rate_pct": 0.1638423368598446,
     "top_features": {
       "V1": {
         "psi": 1.6243,
@@ -424,7 +424,7 @@
       "hour": 36,
       "n": 555,
       "frauds": 1,
-      "score_psi": 0.0628,
+      "score_psi": 0.0269,
       "max_feature_psi": 0.5418,
       "amount_psi": 0.0128,
       "v14_psi": 0.0313,
@@ -435,7 +435,7 @@
       "hour": 37,
       "n": 7780,
       "frauds": 8,
-      "score_psi": 0.0072,
+      "score_psi": 0.0075,
       "max_feature_psi": 1.5628,
       "amount_psi": 0.0052,
       "v14_psi": 0.1016,
@@ -446,7 +446,7 @@
       "hour": 38,
       "n": 8541,
       "frauds": 10,
-      "score_psi": 0.0073,
+      "score_psi": 0.0036,
       "max_feature_psi": 1.5158,
       "amount_psi": 0.0057,
       "v14_psi": 0.0983,
@@ -457,62 +457,62 @@
       "hour": 39,
       "n": 8625,
       "frauds": 12,
-      "score_psi": 0.0075,
+      "score_psi": 0.0102,
       "max_feature_psi": 1.5616,
       "amount_psi": 0.0049,
       "v14_psi": 0.1293,
       "retrain": false,
-      "alert_rate_pct": 0.20869565217391303
+      "alert_rate_pct": 0.19710144927536233
     },
     {
       "hour": 40,
       "n": 8667,
       "frauds": 8,
-      "score_psi": 0.0094,
+      "score_psi": 0.0079,
       "max_feature_psi": 1.5215,
       "amount_psi": 0.0086,
       "v14_psi": 0.1051,
       "retrain": false,
-      "alert_rate_pct": 0.20768431983385255
+      "alert_rate_pct": 0.19614630206530517
     },
     {
       "hour": 41,
       "n": 8284,
       "frauds": 17,
-      "score_psi": 0.0175,
+      "score_psi": 0.0189,
       "max_feature_psi": 1.5018,
       "amount_psi": 0.0077,
       "v14_psi": 0.1302,
       "retrain": false,
-      "alert_rate_pct": 0.28971511347175277
+      "alert_rate_pct": 0.27764365041042977
     },
     {
       "hour": 42,
       "n": 8432,
       "frauds": 18,
-      "score_psi": 0.0085,
+      "score_psi": 0.0079,
       "max_feature_psi": 1.6613,
       "amount_psi": 0.0052,
       "v14_psi": 0.0723,
       "retrain": true,
-      "alert_rate_pct": 0.3202087286527514
+      "alert_rate_pct": 0.3083491461100569
     },
     {
       "hour": 43,
       "n": 7655,
       "frauds": 12,
-      "score_psi": 0.0148,
+      "score_psi": 0.0115,
       "max_feature_psi": 1.6368,
       "amount_psi": 0.0089,
       "v14_psi": 0.1061,
       "retrain": true,
-      "alert_rate_pct": 0.20901371652514697
+      "alert_rate_pct": 0.1959503592423253
     },
     {
       "hour": 44,
       "n": 7776,
       "frauds": 10,
-      "score_psi": 0.0115,
+      "score_psi": 0.0085,
       "max_feature_psi": 1.6882,
       "amount_psi": 0.0038,
       "v14_psi": 0.1139,
@@ -523,18 +523,18 @@
       "hour": 45,
       "n": 7808,
       "frauds": 2,
-      "score_psi": 0.0118,
+      "score_psi": 0.0141,
       "max_feature_psi": 1.7226,
       "amount_psi": 0.0137,
       "v14_psi": 0.094,
       "retrain": true,
-      "alert_rate_pct": 0.15368852459016394
+      "alert_rate_pct": 0.1408811475409836
     },
     {
       "hour": 46,
       "n": 6464,
       "frauds": 6,
-      "score_psi": 0.0185,
+      "score_psi": 0.0267,
       "max_feature_psi": 1.5716,
       "amount_psi": 0.035,
       "v14_psi": 0.1389,
@@ -545,7 +545,7 @@
       "hour": 47,
       "n": 4856,
       "frauds": 4,
-      "score_psi": 0.0271,
+      "score_psi": 0.0316,
       "max_feature_psi": 1.4809,
       "amount_psi": 0.0833,
       "v14_psi": 0.1627,
@@ -557,52 +557,52 @@
     {
       "window_start_h": 36,
       "frauds": 19,
-      "pr_auc": 0.8613510440264824
+      "pr_auc": 0.8609957815174392
     },
     {
       "window_start_h": 37,
       "frauds": 30,
-      "pr_auc": 0.8321481573051444
+      "pr_auc": 0.831594279966066
     },
     {
       "window_start_h": 38,
       "frauds": 30,
-      "pr_auc": 0.8142900133180435
+      "pr_auc": 0.8094400335889689
     },
     {
       "window_start_h": 39,
       "frauds": 37,
-      "pr_auc": 0.850238022216948
+      "pr_auc": 0.8469478093399604
     },
     {
       "window_start_h": 40,
       "frauds": 43,
-      "pr_auc": 0.8652782176376976
+      "pr_auc": 0.8617740283353986
     },
     {
       "window_start_h": 41,
       "frauds": 47,
-      "pr_auc": 0.8293968925813419
+      "pr_auc": 0.830651003667412
     },
     {
       "window_start_h": 42,
       "frauds": 40,
-      "pr_auc": 0.8098063512655591
+      "pr_auc": 0.8107601725149155
     },
     {
       "window_start_h": 43,
       "frauds": 24,
-      "pr_auc": 0.7557150539221166
+      "pr_auc": 0.7562945314711461
     },
     {
       "window_start_h": 44,
       "frauds": 18,
-      "pr_auc": 0.6556051872211133
+      "pr_auc": 0.6554646416202125
     },
     {
       "window_start_h": 45,
       "frauds": 12,
-      "pr_auc": 0.5132265908047839
+      "pr_auc": 0.5287926058189281
     }
   ],
   "day_over_day_median_12_18h": {

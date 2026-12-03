@@ -1,0 +1,136 @@
+
+{
+  "title": "Appendix A. API Deployment & Functional Verification",
+  "_comment": "Updated live API verification performed on 3 December 2026 using the final trained model artifacts.",
+  "blocks": [
+    {
+      "heading": "A.1 Service health and operational readiness"
+    },
+    {
+      "text": "Local deployment verification was performed on 3 December 2026 using the FastAPI Swagger interface at http://127.0.0.1:8000/docs. The health endpoint returned HTTP 200, confirming that the trained LightGBM model was loaded, the fallback scorer was available and the optimized fast inference path was enabled. The server reported a processing time of 4.235 ms for the health request."
+    },
+    {
+      "figure": {
+        "image": "updated/01_health.png",
+        "caption": "Figure A.1. Live GET /health response confirming service readiness, model availability, fallback availability and fast-path activation.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "heading": "A.2 Model metadata and reproducibility"
+    },
+    {
+      "text": "The metadata endpoint returned HTTP 200 and identified the deployed model as fraud-lgbm-20261124-83ea9941, trained on 24 November 2026 at 23:14:50 UTC. The deployed decision threshold was 0.003581721942548003, consistent with the final model artifact and the rounded threshold of 0.0036 reported in the main evaluation."
+    },
+    {
+      "figure": {
+        "image": "updated/02_metadata.png",
+        "caption": "Figure A.2. Live GET /metadata response showing the deployed model version, training timestamp, decision threshold and cost-sensitive threshold policy.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "text": "The metadata response also reports the held-out test evaluation metrics: PR-AUC = 0.7381, ROC-AUC = 0.9634, precision = 0.4651, recall = 0.7692 and F1-score = 0.5797. These values are consistent with the offline evaluation. The fallback configuration uses feature V14 with a threshold of approximately -5.1637."
+    },
+    {
+      "figure": {
+        "image": "updated/02b_metadata_metrics.png",
+        "caption": "Figure A.3. Continuation of the live metadata response showing evaluation metrics and fallback rule configuration.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "heading": "A.3 Real-time transaction scoring"
+    },
+    {
+      "text": "A fraudulent transaction was selected from the held-out test dataset and submitted to POST /predict with the demonstration identifier tx_fraud_demo_001. The request contained the original Time, Amount and V1-V28 feature values, without including the ground-truth Class label."
+    },
+    {
+      "text": "The service returned HTTP 200 with a fraud score of 0.9999563821224148, is_fraud = true, decision = BLOCK, scorer = model and no warnings. The deployed decision threshold and model version matched the metadata response. The server reported an individual request processing time of 19.184 ms."
+    },
+    {
+      "figure": {
+        "image": "updated/03_prediction_success.png",
+        "caption": "Figure A.4. Successful real-time inference for a fraudulent held-out transaction, including the BLOCK decision, model version, threshold and request trace.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "text": "This demonstration provides an example of a correctly classified fraudulent transaction. The model score should not be interpreted as a calibrated probability of fraud. Overall classification performance is established by the full held-out test evaluation rather than this individual example."
+    },
+    {
+      "heading": "A.4 Input validation and structured error handling"
+    },
+    {
+      "text": "Input validation was tested by changing the Amount field of the same transaction to -50 while preserving all other input features. Negative transaction amounts violate the API input contract and must be rejected before model inference."
+    },
+    {
+      "figure": {
+        "image": "updated/04a_invalid_request.png",
+        "caption": "Figure A.5. Invalid prediction request containing a negative transaction amount of -50.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "text": "The service returned HTTP 422 with the structured error invalid_payload. The validation response identified the Amount field, specified the greater_than_equal constraint and reported that the input must be greater than or equal to zero. The request identifier c1d7493c3c9e was included in the response body and response headers, supporting request-level traceability. The reported processing time was 4.115 ms."
+    },
+    {
+      "figure": {
+        "image": "updated/04_validation_error.png",
+        "caption": "Figure A.6. Actual HTTP 422 response demonstrating field-level input validation, structured error handling and request traceability.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "heading": "A.5 Batch transaction inference"
+    },
+    {
+      "text": "The batch inference endpoint was tested using three transactions selected from the held-out test dataset: two legitimate transactions and one fraudulent transaction. The records were submitted together through POST /predict/batch using the transaction identifiers tx_batch_001, tx_batch_002 and tx_batch_003."
+    },
+    {
+      "figure": {
+        "image": "updated/05a_batch_request.png",
+        "caption": "Figure A.7. Batch prediction request submitted through the FastAPI Swagger interface.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "text": "The endpoint returned HTTP 200 and preserved the input transaction order. The first two records received APPROVE decisions with fraud scores of approximately 3.8542e-7 and 3.4748e-8, respectively. The third record received a BLOCK decision with a fraud score of 0.99995638. All three classifications matched their held-out ground-truth labels."
+    },
+    {
+      "figure": {
+        "image": "updated/05_batch_prediction.png",
+        "caption": "Figure A.8. Live batch inference response showing two APPROVE decisions and one BLOCK decision, with consistent model version and decision threshold.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "text": "The complete JSON response reported n_records = 3 and batch latency of 32.350 ms. The server response header reported total request processing time of 41.667 ms. These measurements demonstrate successful batch execution but are not substitutes for the larger controlled throughput and latency benchmarks reported in the main evaluation."
+    },
+    {
+      "heading": "A.6 Runtime monitoring and operational observability"
+    },
+    {
+      "text": "The GET /metrics endpoint was queried after the functional verification requests. The endpoint returned HTTP 200 and reported two prediction requests, four scored records, zero fallback records and zero model errors."
+    },
+    {
+      "text": "The HTTP status counters recorded nine HTTP 200 responses, one HTTP 307 redirect and one HTTP 422 validation response. The HTTP 422 response corresponds to the intentional negative-amount test. The HTTP 307 response represents a redirect rather than a model inference failure."
+    },
+    {
+      "figure": {
+        "image": "updated/06_metrics.png",
+        "caption": "Figure A.9. Live operational metrics showing request counters, scored records, fallback usage, model errors, HTTP status distribution and latency percentiles.",
+        "width_frac": 0.978
+      }
+    },
+    {
+      "text": "The runtime latency summary reported p50 = 19.184 ms, p95 = 39.418 ms and p99 = 41.217 ms across three recorded latency observations. Because this is a small functional demonstration, these measurements are reported separately from the formal performance benchmark and are not used to establish production latency guarantees."
+    },
+    {
+      "heading": "A.7 Functional verification summary"
+    },
+    {
+      "text": "The live verification confirms successful local service startup, model loading, consistency between deployed and offline model metadata, individual transaction inference, batch inference, input validation, structured error reporting and runtime observability. The deployed model version and decision threshold are consistent with the final evaluation artifacts. These checks demonstrate the implemented production-oriented capabilities in a local deployment environment; they do not constitute certification of production readiness or performance under unrestricted real-world workloads."
+    }
+  ]
+}
